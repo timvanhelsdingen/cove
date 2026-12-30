@@ -156,7 +156,7 @@ class Settings(QWidget):
     def __init__(self):
         super().__init__()
         self.setWindowTitle('Cove Manager')
-        self.setWindowIcon(QIcon(str(base/'Cove.svg')))
+        self.setWindowIcon(QIcon.fromTheme('cove-arch',QIcon(str(base/'Cove.svg'))))
         self.darkStyle="""
         QWidget{background:#16191f;color:#f3f5fc;font-size:14px}
         QLabel#heading{font-size:23px;font-weight:650}
@@ -211,6 +211,7 @@ class Settings(QWidget):
         self.themes={}
         r=row()
         for key,title,folder in [
+                ('CoveGraphite','Graphite',apps.parent/'icons/CoveGraphite/apps/scalable'),
                 ('CoveWhiteSur','macOS style',apps.parent/'icons/CoveWhiteSur/apps/scalable'),
                 ('CoveRound','Cove Round',apps.parent/'icons/CoveRound/apps/scalable'),
                 ('breeze-dark','Breeze',Path('/usr/share/icons/breeze/apps/48'))]:

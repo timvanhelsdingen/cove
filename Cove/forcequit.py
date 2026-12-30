@@ -508,7 +508,7 @@ class ForceQuitTray:
         self.tools=Path(__file__).resolve().parent
         if not (self.tools/'controls.py').is_file():
             self.tools=Path.home()/'.local/share/cove-places'
-        self.tray = QSystemTrayIcon(QIcon(str(self.tools/'Cove.svg')), app)
+        self.tray = QSystemTrayIcon(QIcon.fromTheme('cove-arch',QIcon(str(self.tools/'Cove.svg'))), app)
         self.tray.setToolTip("Cove Manager")
         self.menu = QMenu()
         self.menu.aboutToShow.connect(self.populate_menu)

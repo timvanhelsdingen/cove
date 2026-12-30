@@ -6,6 +6,8 @@ root=data/'cove-kde'
 program=state/'app'
 shellbase=Path('/usr/share/plasma/shells/org.kde.plasma.desktop')
 override=data/'plasma/shells/org.kde.plasma.desktop'
+graphite=data/'icons/CoveGraphite'
+mark=data/'icons/hicolor/scalable/apps/cove-arch.svg'
 whiteicons=data/'icons/CoveWhiteSur'
 roundicons=data/'icons/CoveRound'
 theme=data/'plasma/desktoptheme/CoveGlass'
@@ -157,7 +159,7 @@ def prepare(o):
     return True
 def snapshot(o):
     check(not backup.exists(),'Cove is already installed. Use Repair or Restore.')
-    made=[root,theme,lighttheme,lights,roundicons,whiteicons,e.xml,e.service,manage,picker,quitEntry,quitStart,allApps]
+    made=[root,theme,lighttheme,lights,roundicons,whiteicons,graphite,mark,e.xml,e.service,manage,picker,quitEntry,quitStart,allApps]
     if o['mode']!='keep':made.append(switch)
     if 'Battle.net' in o['apps']:made.append(battle)
     if o['zoom']:made.append(override)
@@ -182,14 +184,14 @@ def snapshot(o):
     (tmp/'settings.json').write_text(json.dumps(info))
     tmp.rename(backup)
     return info
-def install_white():
+def install_icons(target):
     import tarfile
-    if whiteicons.exists():return
-    whiteicons.parent.mkdir(parents=True,exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=whiteicons.parent) as tmp:
-        with tarfile.open(base/'themes/CoveWhiteSur.tar.gz') as icons:
+    if target.exists():return
+    target.parent.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        with tarfile.open(base/'themes'/(target.name+'.tar.gz')) as icons:
             icons.extractall(tmp,filter='data')
-        (Path(tmp)/whiteicons.name).rename(whiteicons)
+        (Path(tmp)/target.name).rename(target)
 
 def direct_battle_launcher():
     # Keep a working per-user Proton shortcut when repairing the rest of Cove.
@@ -198,7 +200,13 @@ def direct_battle_launcher():
             and ('Exec='+str(launcher_path)) in battle.read_text().splitlines())
 
 def install_files(info):
-    if str(whiteicons) in info['made']:install_white()
+    for target in (whiteicons,graphite):
+        if str(target) in info['made']:install_icons(target)
+    icon=str(program/'Cove.svg')
+    if str(mark) in info['made']:
+        mark.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(base/'Cove.svg',mark)
+        icon='cove-arch'
     o=info['options']
     for p in [theme,lights,roundicons,root,e.xml,e.service,manage,drop]:p.parent.mkdir(parents=True,exist_ok=True)
     for p in [theme,lighttheme,lights,roundicons]:
@@ -232,8 +240,8 @@ def install_files(info):
     quitStart.parent.mkdir(parents=True,exist_ok=True)
     for entry,arg in [(quitEntry,''),(quitStart,' --tray')]:
         entry.write_text(f'[Desktop Entry]\nType=Application\nName=Force Quit\nComment=Close unresponsive applications\nIcon=process-stop\nExec=/usr/bin/python3 -B "{program}/forcequit.py"{arg}\nCategories=System;\nKeywords=Force Quit;Quit;Close;Frozen;\nOnlyShowIn=KDE;\nStartupNotify=false\n')
-    picker.write_text(f'[Desktop Entry]\nType=Application\nName=Cove Installer\nComment=Find Flatpak apps or install a downloaded package\nIcon={program}/Cove.svg\nExec=/usr/bin/python3 -B "{program}/installer.py" %f\nCategories=Utility;\nKeywords=Windows;Install;Wine;Flatpak;Software;RPM;AppImage;\nMimeType=application/vnd.microsoft.portable-executable;application/x-msi;application/vnd.appimage;application/x-iso9660-appimage;application/x-rpm;application/vnd.flatpak;application/vnd.flatpak.ref;application/vnd.debian.binary-package;application/x-tar;application/x-compressed-tar;application/x-xz-compressed-tar;application/x-bzip-compressed-tar;application/x-zstd-compressed-tar;\n')
-    for dest,title,arg,ico in [(manage,'Cove Manager','', str(program/'Cove.svg')),(switch,'Gaming Keyboard','keyboard','input-keyboard')]:
+    picker.write_text(f'[Desktop Entry]\nType=Application\nName=Cove Installer\nComment=Find Flatpak apps or install a downloaded package\nIcon={icon}\nExec=/usr/bin/python3 -B "{program}/installer.py" %f\nCategories=Utility;\nKeywords=Windows;Install;Wine;Flatpak;Software;RPM;AppImage;\nMimeType=application/vnd.microsoft.portable-executable;application/x-msi;application/vnd.appimage;application/x-iso9660-appimage;application/x-rpm;application/vnd.flatpak;application/vnd.flatpak.ref;application/vnd.debian.binary-package;application/x-tar;application/x-compressed-tar;application/x-xz-compressed-tar;application/x-bzip-compressed-tar;application/x-zstd-compressed-tar;\n')
+    for dest,title,arg,ico in [(manage,'Cove Manager','',icon),(switch,'Gaming Keyboard','keyboard','input-keyboard')]:
         if dest==switch and o['mode']=='keep':continue
         script='controls.py' if dest==manage else 'setup.py'
         dest.write_text(f'[Desktop Entry]\nType=Application\nName={title}\nKeywords=Cove Settings;Dock;Layout;\nIcon={ico}\nExec=/usr/bin/python3 -B "{program}/{script}" {arg}\nCategories=Settings;\n')
@@ -302,7 +310,7 @@ def restore():
         scheme=originalScheme.read_text().strip()
         if scheme and scheme!=read('kdeglobals','General','ColorScheme') and not scheme.startswith('-'):
             subprocess.run(['plasma-apply-colorscheme',scheme],check=False)
-    if 'oldicons' in info and read('kdeglobals','Icons','Theme') in ('CoveRound','CoveWhiteSur','breeze-dark'):
+    if 'oldicons' in info and read('kdeglobals','Icons','Theme') in ('CoveRound','CoveWhiteSur','CoveGraphite','breeze-dark'):
         put('kdeglobals','Icons','Theme',info['oldicons'])
     if info['options']['natural']:scrolling(info,True)
     keyboard(True,info)

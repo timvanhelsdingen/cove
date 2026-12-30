@@ -77,7 +77,7 @@ class Installer(QWidget):
     def __init__(self):
         super().__init__();self.busy=False;self.setWindowTitle('Cove Installer');self.setAcceptDrops(True)
         self.resize(746,min(800,QApplication.primaryScreen().availableGeometry().height()-65))
-        self.setMinimumSize(540,480);self.setWindowIcon(QIcon(str(Path(__file__).resolve().with_name('Cove.svg'))))
+        self.setMinimumSize(540,480);self.setWindowIcon(QIcon.fromTheme('cove-arch',QIcon(str(Path(__file__).resolve().with_name('Cove.svg')))))
         self.setStyleSheet("""
         QWidget{background:#12151f;color:#f6f7ff;font:14px 'Noto Sans'}
         QLabel{background:transparent} QLabel#title{font:bold 26px 'Noto Sans'}
@@ -241,7 +241,7 @@ if __name__=='__main__':
     if not os.geteuid():sys.exit('Run as your desktop user.')
     app=QApplication(sys.argv);app.setDesktopFileName('org.cove.installer')
     app.setApplicationDisplayName('Cove Installer')
-    app.setWindowIcon(QIcon(str(Path(__file__).resolve().with_name('Cove.svg'))))
+    app.setWindowIcon(QIcon.fromTheme('cove-arch',QIcon(str(Path(__file__).resolve().with_name('Cove.svg')))))
     w=Installer();w.show()
     if len(sys.argv)>1:
         def supplied():
