@@ -1,0 +1,38 @@
+COVE INSTALLER   /   Fedora KDE
+
+Extract the entire folder and open Install Cove Installer.sh. Choose Execute.
+Search for Cove Installer in the KDE application menu. The full Cove image
+already includes it after setup. Run as your desktop user.
+
+Choose Open Discover to browse apps and updates in KDE’s software store.
+
+To search Flatpak apps in Cove, type an app name and press Enter. Install uses an existing Flatpak source,
+preferring Flathub. If Flathub is missing, use Check & Fix to add it for your
+account. System sources may prompt for approval. Installed lists Flatpak apps.
+Open starts the selected app. Some native Fedora apps are also recognized.
+
+Drop one package into the window or click Browse. You can also use Dolphin
+→ Open With → Cove Installer. Only install software from trusted sources.
+• Fedora RPM, .flatpak and .flatpakref open in Discover for final review.
+• Linux AppImage files are copied to your account and added to the menu.
+• .exe and .msi open with Wine. Wine is installed on demand with approval.
+  Windows apps can access your files. Add missing shortcuts with Windows
+  shortcuts. Point to the installed program, not the setup file.
+• .deb and tar archives are checked for portable x86 Linux programs. Pick
+  the main executable to create a menu item. Installed libraries, absolute
+  system paths, Ubuntu package scripts and source builds are not handled.
+  Import is limited to 6 GB and 60,000 entries. If it cannot find a runnable
+  program, try the offered Flatpak search. Imported apps need manual updates.
+• CurseForge is in Featured. Select Install for the Flatpak or Open to
+  launch an existing installation.
+
+Check & Fix shows available disk space and missing Cove app files. After
+confirmation it repairs launch permissions on Cove copies, refreshes the
+Flatpak catalog and KDE menu and adds Flathub if missing. It does not repair
+system packages, replace missing apps or delete personal files.
+
+The standalone tool uses ~/.local/share/cove-installer and a menu entry at
+~/.local/share/applications/org.cove.installer.desktop. To remove the standalone
+tool, close the app and move those two items to Trash. Keep ~/.local/share/cove-apps
+for imported apps, menu helpers and Wine data. Apps installed by Discover or
+Flatpak can be removed with Discover.

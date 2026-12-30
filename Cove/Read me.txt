@@ -1,0 +1,103 @@
+COVE   /   Fedora 45 KDE Plasma • Intel or AMD 64-bit
+
+Use the regular Fedora KDE installer. Update Fedora in Discover and restart.
+This package was built for Plasma 6.8.4, Qt 6.12 and Dolphin 26.12 with Columns.
+Connect the displays and use a fresh account. Extract the entire Cove folder
+to a local drive. Keep all its files together. Choose ONE route.
+
+1   Set up together
+Sign into her account. Open Set Up Cove.sh and choose Execute. If needed,
+right-click → Properties → Permissions → Allow executing file as program.
+Run as the signed-in user. Only approve individual software prompts.
+
+2   Open setup on first login
+From an existing administrator's KDE session, create her account in System
+Settings → Users first. Run Prepare First Login.sh and enter her short
+username. Approve the prompt and wait for confirmation. Sign into her account.
+This stages a copy and a KDE autostart entry. It also works for the current
+account at next login. Later postpones it. Successful setup removes the entry.
+To cancel before applying, remove ~/.config/autostart/org.cove.welcome.desktop
+and ~/.local/share/cove-welcome in the target account.
+
+In either case
+Finish Fedora's welcome screens. Pick the matching keyboard option. For a NuPhy
+in Mac mode, select Command. This affects every keyboard in this login.
+Choose apps, save work, close Dolphin and review before applying. Allow time
+for downloads. The desktop briefly restarts. Sign out and back in afterward.
+Use Appearance in Cove Manager to switch between Light and Dark. Apps with
+their own theme preferences may keep their colors.
+Open Cove Manager to switch layouts, resize the dock or choose an icon theme.
+Turn off “Mac-style window buttons on the left” for standard KDE controls
+and to stop forcing extra title bars. Some apps draw their own controls.
+Under Icon theme, macOS style uses WhiteSur by Vince Liuice. Select Breeze
+to return to KDE icons. Some apps supply their own icons. The WhiteSur source
+and GPL license are bundled in themes/WhiteSur-source.tar.gz.
+Notifications opens KDE notification preferences. Switching rebuilds Cove panels
+and can reset tray customizations. Keyboard shortcuts stay unchanged.
+Choose More Cove settings for the quick guide, repair or restore.
+If a staged launch doesn't appear, run Set Up Cove.sh directly in her account.
+
+What changes
+Cove saves the existing layout, then sets the wallpaper, panels, window buttons
+and Dolphin preferences for this account. Some apps draw their own buttons
+and can ignore KDE or display a second set. Labels use local file attributes.
+The optional Dolphin badge plugin needs Qt 6.12. Magnification uses a user
+copy of Plasma's desktop shell. After Plasma changes, repair to refresh it.
+If setup rejects a newer shell, turn off magnification before installing.
+Repair or restore replaces later panel and Dolphin customizations.
+
+Spotify is optional. Select it during setup or choose Open Discover in Cove Installer and search for Spotify.
+Brave, Steam, Discord, Battle.net via Lutris and VLC start selected. Brave becomes the default for
+web links and HTML documents and replaces Firefox on the dock. Firefox stays
+installed. Restore brings back the previous browser settings. Missing apps download from Flathub.
+Space preview uses KDEGlance 2.1.1 from AlexGraveler's GitHub releases,
+verified against a pinned SHA-256 digest and installed through Fedora DNF.
+The launcher may request Fedora Python and Aurorae packages. Internet and
+administrator access may be required. Read any skipped-item messages.
+Restore keeps installed software, Flathub, file tags and personal data.
+Steam or Battle.net selection also checks Vulkan and requests Fedora steam-devices
+and vulkan-tools if missing. The community Lutris installer opens after setup.
+Close the first Blizzard sign-in screen and relaunch via the dock. Steam manages
+Proton downloads by title. GPU drivers and game compatibility depend on hardware.
+Cove keeps its saved settings in ~/.local/state/cove-desktop. This is not
+a personal data backup. No backup schedule is enabled.
+
+Cove Manager can also be started by opening Set Up Cove.sh again.
+If the panel is unavailable, open Konsole and run
+python3 -B "$HOME/.local/state/cove-desktop/app/setup.py"
+
+Credits and source
+CoveGlass and CoveLights adapt WhiteSur KDE resources by Vince Liuice
+and contributors. See theme metadata and themes/CoveLights/LICENSE.
+Cove scripts and badge plugin source are supplied under GPL-3.0.
+To rebuild the included badge plugin, in a scratch directory copy source/*
+and extract the Fedora 45 x86_64 qt6-qtbase-devel, kf6-kio-devel and
+kf6-kcoreaddons-devel RPMs there with rpm2cpio and cpio -id. With g++,
+Qt 6.12 and KDE Frameworks runtime libraries installed, run bash build.
+
+Cove Installer
+Search Flatpak apps or open downloaded files. RPM and local Flatpak packages
+open in Discover. For .deb and tar archives only portable apps are supported.
+Use Check & Fix to refresh the catalog and repair managed file permissions.
+Open Cove Installer from the application menu or Cove Manager. You can
+also use Dolphin → Open With. Wine is installed on demand from Fedora.
+Select only trusted files. Apps run as your user with access to your data.
+The Wine prefix and copied AppImages are in ~/.local/share/cove-apps.
+Restore keeps these programs and the app shortcuts you added. Find CurseForge
+in Featured and select Install or Open.
+
+Applications and Force Quit
+Search for Force Quit or right-click the blue Cove arch in the system tray. KDE supplies the list of
+open windows and reports unresponsive apps. Expand an app to select one window.
+Shared processes allow normal window closing only. Select the app row to end
+all its windows. More includes advanced processes.
+Applications in Dolphin Places points to ~/Applications/All Apps. Menu apps
+are refreshed by the tray helper after login. If the folder already exists
+and is not managed by Cove, it is left unchanged. Custom launchers and
+non-menu tools may not appear. Sign out after restoring the desktop.
+
+Space in Dolphin Columns
+Select a file, then press Space. Launch Dolphin from the application menu
+after setup. Windows already open may still use the previous plugin.
+Cove bundles a KDEGlance 2.1.1 integration adapted for Dolphin 26.12 on
+Qt 6.12. Source, license and build instructions are in source/columnhook.

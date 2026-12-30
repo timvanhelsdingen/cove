@@ -1,0 +1,7 @@
+set -eu
+prefix=${1:-/usr}
+mkdir -p out/kf6/overlayicon
+inc=(-I$prefix/lib64/qt6/mkspecs/linux-g++ -DQT_DBUS_LIB -DQT_NO_KEYWORDS -DQT_NO_CAST_FROM_ASCII -DQT_NO_URL_CAST_FROM_STRING -I. -I$prefix/include/KF6/KIO -I$prefix/include/KF6 -I$prefix/include/KF6/KIOCore -I$prefix/include/KF6/KCoreAddons -I$prefix/include/qt6 -I$prefix/include/qt6/QtCore -I$prefix/include/qt6/QtGui -I$prefix/include/qt6/QtWidgets -I$prefix/include/qt6/QtDBus)
+$prefix/lib64/qt6/libexec/moc "${inc[@]}" hookplugin.cpp -o out/hookplugin.moc
+$prefix/lib64/qt6/libexec/moc "${inc[@]}" bridge.h -o out/moc_bridge.cpp
+g++ -std=c++20 -O2 -fPIC -shared "${inc[@]}" -Iout hookplugin.cpp bridge.cpp dolphinaccess.cpp settings.cpp out/moc_bridge.cpp -o out/kf6/overlayicon/kdeglance_dolphinhook.so -l:libKF6KIOCore.so.6 -l:libQt6Widgets.so.6 -l:libQt6Gui.so.6 -l:libQt6DBus.so.6 -l:libQt6Core.so.6 -ldl -Wl,-z,defs

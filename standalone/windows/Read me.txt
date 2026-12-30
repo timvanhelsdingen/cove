@@ -1,0 +1,17 @@
+Cove Windows Installer • Fedora KDE
+
+Extract this folder. Open Windows Installer.sh and choose Execute.
+If needed, enable Allow executing file as program under Properties → Permissions.
+Cove already includes this tool in the application menu after setup.
+
+For Windows setup files, drop a trusted .exe or .msi into the window.
+Click Run installer. Approve Fedora's Wine package prompt if needed.
+Follow the app's instructions and look in KDE's menu afterward. If the
+app is missing, click Add installed .exe to menu and choose the actual
+program under Program Files or Program Files (x86), not its installer.
+Portable .exe files must stay in their original location.
+
+Windows applications share ~/.local/share/cove-apps/wine. This is separate
+from Lutris and Steam. Wine is not a security sandbox. Run only trusted
+files and expect compatibility to vary. AppImages are copied into
+~/.local/share/cove-apps and can be launched from the application menu.

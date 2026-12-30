@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Cove Installer
+Comment=Find Flatpak apps or install a downloaded package
+Icon={program}/Cove.svg
+Exec=/usr/bin/python3 -B "{program}/installer.py" %f
+Categories=Utility;
+Keywords=Windows;Install;Wine;Flatpak;Software;RPM;AppImage;
+MimeType=application/vnd.microsoft.portable-executable;application/x-msi;application/vnd.appimage;application/x-iso9660-appimage;application/x-rpm;application/vnd.flatpak;application/vnd.flatpak.ref;application/vnd.debian.binary-package;application/x-tar;application/x-compressed-tar;application/x-xz-compressed-tar;application/x-bzip-compressed-tar;application/x-zstd-compressed-tar;

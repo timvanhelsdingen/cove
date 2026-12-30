@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.moc
+*.iso
+*.zip
+/dist/
+/Cove/source/columnhook/out/
+/Cove/source/usr/
+/Cove/source/plugins/
+.venv/
