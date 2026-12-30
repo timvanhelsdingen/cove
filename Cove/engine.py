@@ -50,7 +50,7 @@ def settings(o):
     if o['updates']: a.append(('PlasmaDiscoverUpdates','Global','UseUnattendedUpdates','true'))
     if o['frames']:
         order=read('kwinrulesrc','General','Order')
-        a.extend(frame_rules())
+        a.extend(frame_rules(battle_launcher='Battle.net' in o.get('apps',[]) or direct_battle_launcher()))
         others=[x for x in order.split(',') if x and x!=missing and x not in FRAME_GROUPS]
         a.append(('kwinrulesrc','General','Order',','.join([*FRAME_GROUPS,*others])))
     return a

@@ -16,6 +16,12 @@ class FrameRules(unittest.TestCase):
         for cls in ('steam_proton','steam_app_123','gamescope','Wow.exe','plasmashell'):
             self.assertFalse(match(cls,'World of Warcraft'))
 
+    def test_battle_identity_requires_launcher_and_matching_window(self):
+        self.assertFalse(any(k.startswith('desktopfile') for _,_,k,_ in common.frame_rules()))
+        rules=[(g,k,v) for _,g,k,v in common.frame_rules(True) if k.startswith('desktopfile')]
+        self.assertEqual(rules,[('cove-battle-frames','desktopfile','org.cove.battlenet'),
+                                ('cove-battle-frames','desktopfilerule','2')])
+
     def test_manager_toggles_both_without_losing_other_rules(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ,XDG_CONFIG_HOME=tmp), patch.object(gtk_trial,'original',Path(tmp)):
             path=Path(tmp)/'kwinrulesrc'

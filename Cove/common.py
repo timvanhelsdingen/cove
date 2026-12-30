@@ -53,12 +53,14 @@ BATTLE_CLASS = r'^(steam_proton|battle[.]net[.]exe|battle[.]net)$'
 BATTLE_TITLE = r'battle[.]net'
 FRAME_GROUPS = ('cove-battle-frames', 'cove-app-frames')
 
-def frame_rules():
+def frame_rules(battle_launcher=False):
     for name, description, pattern in zip(FRAME_GROUPS, ('Battle.net','desktop'), (BATTLE_CLASS,APP_CLASS)):
         values = dict(Description='Cove '+description+' title bars', types='1',
                       wmclass='(?i)'+pattern, wmclassmatch='3',
                       decorationpolicy='server', decorationpolicyrule='2')
         if name == FRAME_GROUPS[0]:
             values.update(title='(?i)'+BATTLE_TITLE,titlematch='3')
+            if battle_launcher:
+                values.update(desktopfile='org.cove.battlenet',desktopfilerule='2')
         for key, value in values.items():
             yield ('kwinrulesrc',name,key,value)
