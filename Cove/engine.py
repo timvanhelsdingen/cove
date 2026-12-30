@@ -110,7 +110,7 @@ def downloads(o):
         except Exception as x:warnings.append('Space previews could not be installed. '+str(x))
     for app in o['apps']:
         appid=packages[app]
-        if exists(appid) or (app=='Battle.net' and shutil.which('lutris')) or (app=='Brave' and brave(o)) or (app=='Steam' and exists('steam')) or (app=='Discord' and exists('discord')) or (app=='Spotify' and exists('spotify')):continue
+        if exists(appid) or (app=='Battle.net' and (direct_battle_launcher() or shutil.which('lutris'))) or (app=='Brave' and brave(o)) or (app=='Steam' and exists('steam')) or (app=='Discord' and exists('discord')) or (app=='Spotify' and exists('spotify')):continue
         report('Installing '+app+' from Flathub…')
         try:
             subprocess.run(['flatpak','remote-add','--user','--if-not-exists','flathub','https://flathub.org/repo/flathub.flatpakrepo'],check=True,timeout=140)
@@ -193,6 +193,12 @@ def install_white():
             icons.extractall(tmp,filter='data')
         (Path(tmp)/whiteicons.name).rename(whiteicons)
 
+def direct_battle_launcher():
+    # Keep a working per-user Proton shortcut when repairing the rest of Cove.
+    launcher_path = home/'.local/bin/battlenet-proton'
+    return (battle.is_file() and launcher_path.is_file() and os.access(launcher_path, os.X_OK)
+            and ('Exec='+str(launcher_path)) in battle.read_text().splitlines())
+
 def install_files(info):
     if str(whiteicons) in info['made']:install_white()
     o=info['options']
@@ -233,7 +239,7 @@ def install_files(info):
         if dest==switch and o['mode']=='keep':continue
         script='controls.py' if dest==manage else 'setup.py'
         dest.write_text(f'[Desktop Entry]\nType=Application\nName={title}\nKeywords=Cove Settings;Dock;Layout;\nIcon={ico}\nExec=/usr/bin/python3 -B "{program}/{script}" {arg}\nCategories=Settings;\n')
-    if 'Battle.net' in o['apps'] and (exists('net.lutris.Lutris') or shutil.which('lutris')):
+    if 'Battle.net' in o['apps'] and not direct_battle_launcher() and (exists('net.lutris.Lutris') or shutil.which('lutris')):
         battle.write_text(f'[Desktop Entry]\nType=Application\nName=Battle.net\nComment=Install or play through Lutris\nIcon=net.lutris.Lutris\nExec=/usr/bin/python3 -B "{program}/games.py"\nCategories=Game;\n')
     browser=brave(o)
     for f,g,k,old,v in info['prefs']:
