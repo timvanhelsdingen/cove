@@ -1,4 +1,6 @@
 """Build the Cove setup and standalone tools without running desktop code."""
+import base64
+import hashlib
 from pathlib import Path
 import subprocess
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -36,6 +38,15 @@ def main():
     if "Set Up Cove.sh" not in {target for _, target in files}:
         raise ValueError("Missing Cove setup launcher")
     package("Cove-Fedora-KDE", "Cove", files)
+    payload = (DIST / "Cove-Fedora-KDE.zip").read_bytes()
+    template = (ROOT / "scripts/launcher.sh.in").read_bytes()
+    launcher = DIST / "Cove-Setup-Fedora-45.sh"
+    header = template.replace(b"@DIGEST@", hashlib.sha256(payload).hexdigest().encode())
+    launcher.write_bytes(header + base64.encodebytes(payload))
+    launcher.chmod(0o755)
+    digest = hashlib.sha256(launcher.read_bytes()).hexdigest()
+    launcher.with_suffix(".sh.sha256").write_text(f"{digest}  {launcher.name}\n")
+    print(launcher.name, digest)
     installer = ["standalone/Install Cove Installer.sh", "standalone/installer.desktop.in",
                  "standalone/installer-guide.txt", "Cove/installer.py", "Cove/windows.py",
                  "Cove/portable.py", "Cove/Cove.svg"]

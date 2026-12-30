@@ -1,0 +1,42 @@
+#!/bin/bash
+# Cove Setup for Fedora KDE. The compressed setup files follow the launcher.
+exec /usr/bin/python3 -I - "$0" "$@" <<'PY'
+import base64, hashlib, io, os, platform, subprocess, sys, tempfile, zipfile
+from pathlib import Path
+
+def fail(message):
+    print(message, file=sys.stderr)
+    if os.getuid() and Path('/usr/bin/kdialog').exists():
+        subprocess.run(['/usr/bin/kdialog', '--title', 'Cove Setup', '--error', message])
+    raise SystemExit(1)
+
+if os.getuid() == 0:
+    fail('Open Cove Setup from your desktop account without sudo.')
+try:
+    encoded = Path(sys.argv[1]).read_bytes().split(b'\n# COVE_PAYLOAD\n', 1)[1]
+    data = base64.b64decode(encoded)
+    if hashlib.sha256(data).hexdigest() != '@DIGEST@':
+        raise ValueError('Incomplete download. Download Cove Setup again.')
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        if archive.testzip() or 'Cove/Set Up Cove.sh' not in archive.namelist():
+            raise ValueError('Damaged setup files. Download Cove Setup again.')
+        if sys.argv[2:] == ['--verify']:
+            print('Cove Setup payload verified.')
+            sys.exit(0)
+        info = platform.freedesktop_os_release()
+        if (info.get('ID'), info.get('VERSION_ID'), platform.machine()) != ('fedora','45','x86_64'):
+            fail('This build requires Fedora 45 KDE on an x86-64 PC.')
+        if 'KDE' not in os.environ.get('XDG_CURRENT_DESKTOP','').split(':'):
+            fail('Sign in to a KDE Plasma desktop and open Cove Setup again.')
+        with tempfile.TemporaryDirectory(prefix='cove-setup-') as tmp:
+            archive.extractall(tmp)
+            folder = Path(tmp) / 'Cove'
+            for script in folder.glob('*.sh'):
+                script.chmod(0o700)
+            result = subprocess.run(['/bin/bash', './Set Up Cove.sh'], cwd=folder)
+            if result.returncode:
+                fail('Cove Setup exited with an error. Check your connection and any Fedora package prompts.')
+except (OSError, ValueError, IndexError, zipfile.BadZipFile) as exc:
+    fail('Could not open Cove Setup. ' + str(exc))
+PY
+# COVE_PAYLOAD
