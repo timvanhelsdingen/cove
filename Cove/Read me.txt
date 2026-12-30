@@ -23,7 +23,7 @@ In either case
 Finish Fedora's welcome screens. Pick the matching keyboard option. For a NuPhy
 in Mac mode, select Command. This affects every keyboard in this login.
 Choose apps, save work, close Dolphin and review before applying. Allow time
-for downloads. The desktop briefly restarts. Sign out and back in afterward.
+for downloads. Sign out and back in afterward to load the dock effects.
 Use Appearance in Cove Manager to switch between Light and Dark. Apps with
 their own theme preferences may keep their colors.
 Open Cove Manager to switch layouts, resize the dock or choose an icon theme.

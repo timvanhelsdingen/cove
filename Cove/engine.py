@@ -126,10 +126,28 @@ def make_panel():
     panel,n=re.subn(r'(readonly property int fixedTopFloatingPadding:.*): 8\)',r'\1: (bottomEdge ? 38 : 8))',panel)
     check(n==1,'Unsupported panel spacing. Disable magnification.')
     return panel.rstrip()[:-1]+(base/'hover.qml').read_text()
+def ensure_plasma():
+    # A previous rollback may have hit the per-user unit's start limit.
+    status=run('systemctl','--user','show','-p','ActiveState','--value',unit)
+    if status=='active':return
+    if status=='failed':
+        run('systemctl','--user','reset-failed',unit)
+    for attempt in range(2):
+        try:
+            run('systemctl','--user','start',unit)
+            return
+        except subprocess.SubprocessError as exc:
+            if run('systemctl','--user','show','-p','ActiveState','--value',unit)=='active':
+                return
+            if attempt==0 and run('systemctl','--user','show','-p','Result','--value',unit)=='start-limit-hit':
+                run('systemctl','--user','reset-failed',unit)
+                continue
+            raise RuntimeError('KDE could not start the desktop. Save your work and restart the PC. Your saved layout is still available.') from exc
+
 def prepare(o):
     check(os.geteuid()!=0 and os.getenv('KDE_SESSION_VERSION')=='6','Sign in to Plasma 6 as the new user. Run Cove without sudo.')
     check(platform.machine()=='x86_64' and run('rpm','-E','%fedora')=='45','This build targets Fedora 45 KDE on x86-64.')
-    check(run('systemctl','--user','is-active',unit)=='active','Wait for the KDE desktop to finish loading.')
+    ensure_plasma()
     check(Path('/usr/share/config.kcfg/dolphin_columnsmodesettings.kcfg').exists(),'Update Fedora in Discover first. This Dolphin needs Columns support.')
     check(not any(c in str(data)+str(state) for c in ' "\\%$\n`'),'Use a regular Fedora home directory without spaces or shell punctuation.')
     if o['zoom']:make_panel()
@@ -251,12 +269,11 @@ def panels(info):
     if info['options']['mode']!='keep': pins.insert(4,'applications:org.cove.keyboard.desktop')
     script='var WALLPAPER='+json.dumps((root/'Cove.png').as_uri())+';var PINS='+json.dumps(pins)+';\n'+(base/'layout.js').read_text()
     check('Cove-applied' in shell(script),'KDE did not accept the layout.')
-    time.sleep(3)
-    run('systemctl','--user','restart',unit)
+    # Plasma has already created the panels. Load the shell override at next login.
     for _ in range(12):
         time.sleep(1)
         try:
-            if 'verified' in shell('var pp=panels();if(desktops().every(function(d){return d.screen<0 || (pp.some(function(p){return p.screen===d.screen && p.location==="bottom" && p.lengthMode==="fit"}) && pp.some(function(p){return p.screen===d.screen && p.location==="top"}))})) print("verified");'):return
+            if 'verified' in shell('var pp=panels();if(desktops().some(function(d){return d.screen>=0}) && desktops().every(function(d){return d.screen<0 || (pp.some(function(p){return p.screen===d.screen && p.location==="bottom" && p.lengthMode==="fit"}) && pp.some(function(p){return p.screen===d.screen && p.location==="top"}))})) print("verified");'):return
         except subprocess.SubprocessError:pass
     raise RuntimeError('Plasma did not confirm both panels on each screen.')
 def restore():
@@ -299,7 +316,7 @@ def restore():
             temp=config/(f+'.cove-'+str(time.time_ns()))
             shutil.copy2(backup/f,temp)
             temp.replace(config/f)
-    finally:run('systemctl','--user','start',unit)
+    finally:ensure_plasma()
     run('systemctl','--user','daemon-reload')
     run('kbuildsycoca6','--noincremental')
     backup.rename(out/'original')
@@ -318,10 +335,13 @@ def apply(o,repair=False):
         keyboard(False,info)
         report('Building the dock on each display…')
         panels(info)
-    except Exception:
+    except Exception as original:
         report('Setup interrupted. Restoring your desktop…')
-        restore()
-        raise
+        try:
+            restore()
+        except Exception as recovery:
+            raise RuntimeError(f'Setup failed — {original}\n\nRecovery also needs attention — {recovery}') from recovery
+        raise RuntimeError(f'Setup failed — {original}\n\nYour saved desktop was restored.') from original
     if o['natural'] and not info['devices']:warnings.append('No supported mouse was detected. Use System Settings → Mouse.')
     if autostart.exists() and 'Cove first sign-in' in autostart.read_text():autostart.unlink()
     return warnings

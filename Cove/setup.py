@@ -44,6 +44,12 @@ class Job(QThread):
         except Exception as x:
             self.error=str(x)
             traceback.print_exc()
+            try:
+                log=state/'setup-error.log'
+                log.write_text(traceback.format_exc())
+                self.error+='\n\nDetails saved in '+str(log)
+            except OSError:
+                pass
 class Wizard(QWidget):
     def __init__(self):
         super().__init__()
@@ -107,7 +113,7 @@ class Wizard(QWidget):
             self.check('updates','Allow Discover to install updates automatically')
             self.button('←  Desktop',go('start'));self.nav.addStretch();self.button('Review setup  →',go('review'),'primary')
         elif which=='review':
-            self.title('COVE     /     03    REVIEW','Ready to set up Cove?','Finish Fedora’s welcome screen and save your work. Close Dolphin windows. Plasma will restart briefly and you’ll sign out once afterward.')
+            self.title('COVE     /     03    REVIEW','Ready to set up Cove?','Finish Fedora’s welcome screen and save your work. Close Dolphin windows. Sign out and back in after setup to load the dock effects.')
             o=self.options
             self.label('Desktop and keyboard','section')
             self.label('Your panels, wallpaper, file browser and window layout will change. '+{'mac':'Command and Ctrl swap on all keyboards.','windows':'Left Alt and left Ctrl swap on all keyboards.','keep':'Your key positions stay as they are.'}[o['mode']])
@@ -149,7 +155,8 @@ class Wizard(QWidget):
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(base/'Welcome.html')))
     def work(self,action):
         if action!='install':
-            if QMessageBox.question(self,'Cove','Replace the current desktop layout and restart Plasma? Later customizations can be lost. Apps and personal files stay installed.')!=QMessageBox.StandardButton.Yes:return
+            prompt='Restore the saved layout and restart Plasma?' if action=='restore' else 'Reapply the saved Cove layout? Sign out and back in afterward.'
+            if QMessageBox.question(self,'Cove',prompt+' Later customizations can be lost. Apps and personal files stay installed.')!=QMessageBox.StandardButton.Yes:return
         self.action=action
         self.page('busy')
         self.job=Job(E.restore if action=='restore' else lambda:E.apply(E.db()['options'] if action=='repair' else self.options,action=='repair'))
