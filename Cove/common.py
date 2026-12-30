@@ -20,3 +20,29 @@ def shell(script):
     return run('gdbus','call','--session','--dest','org.kde.plasmashell',
                '--object-path','/PlasmaShell','--method','org.kde.PlasmaShell.evaluateScript',script)
 
+
+# Keep optional installs from independently changing the libraries needed by Plasma.
+desktop_excludes = '--exclude=kf6-kio*,kf6-kcoreaddons*,plasma-workspace*'
+
+def check_plasma_libraries():
+    """Resolve the installed shell's symbols without replacing the active shell."""
+    try:
+        result = subprocess.run(
+            ['/usr/bin/plasmashell', '--version'],
+            env=dict(os.environ, LD_BIND_NOW='1', QT_QPA_PLATFORM='offscreen'),
+            capture_output=True, text=True, errors='replace', timeout=15, check=True)
+        if 'plasmashell' not in result.stdout.lower():
+            raise ValueError('Unexpected Plasma version response')
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        detail = getattr(exc, 'stderr', None) or str(exc)
+        raise RuntimeError(
+            'Cove paused because KDE did not pass its startup check. Stay signed in. '
+            'Open Konsole and run sudo dnf upgrade --refresh. Restart only after '
+            'the update succeeds, then reopen Cove Setup.\n\n' + str(detail)[-600:]
+        ) from exc
+
+if __name__ == '__main__' and sys.argv[1:] == ['--check-plasma']:
+    try:
+        check_plasma_libraries()
+    except RuntimeError as error:
+        sys.exit(str(error))

@@ -7,7 +7,7 @@ def dependencies():
     notes=[]
     if needs:
         try:
-            subprocess.run(['pkexec','/usr/bin/dnf','install','-y',*needs],check=True)
+            subprocess.run(['pkexec','/usr/bin/dnf','install','-y',desktop_excludes,*needs],check=True)
         except (OSError,subprocess.CalledProcessError):
             notes.append('Could not install '+', '.join(needs)+'. Use Repair to retry.')
     try:

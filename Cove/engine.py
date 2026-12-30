@@ -147,6 +147,7 @@ def ensure_plasma():
 def prepare(o):
     check(os.geteuid()!=0 and os.getenv('KDE_SESSION_VERSION')=='6','Sign in to Plasma 6 as the new user. Run Cove without sudo.')
     check(platform.machine()=='x86_64' and run('rpm','-E','%fedora')=='45','This build targets Fedora 45 KDE on x86-64.')
+    check_plasma_libraries()
     ensure_plasma()
     check(Path('/usr/share/config.kcfg/dolphin_columnsmodesettings.kcfg').exists(),'Update Fedora in Discover first. This Dolphin needs Columns support.')
     check(not any(c in str(data)+str(state) for c in ' "\\%$\n`'),'Use a regular Fedora home directory without spaces or shell punctuation.')
@@ -277,6 +278,7 @@ def panels(info):
         except subprocess.SubprocessError:pass
     raise RuntimeError('Plasma did not confirm both panels on each screen.')
 def restore():
+    check_plasma_libraries()
     info=db()
     for f in files:check((backup/f).stat().st_size>0,'Incomplete backup')
     out=state/('restored-'+str(time.time_ns()))
@@ -326,12 +328,21 @@ def apply(o,repair=False):
         for p in (root,override,e.xml,theme,lights):
             check(not p.exists(),'This account already has custom desktop files. Use a fresh account.')
     warnings=downloads(o)
+    report('Checking KDE before applying your desktop…')
+    check_plasma_libraries()
     report('Saving your desktop…')
     info=db() if repair else snapshot(o)
     try:
         report('Setting up Files and window controls…')
-        (state/'pause-places').unlink(missing_ok=True)
+        # v0.1.0 could finish restoring GTK and move Cove files away before
+        # Plasma failed to start. Reuse its original backup during recovery.
+        paused=state/'pause-places'
+        recovering=repair and paused.exists() and not root.exists()
+        paused.unlink(missing_ok=True)
         install_files(info)
+        if recovering and o['gtk'] and (backup/'gtk-original/value.json').exists():
+            import gtk_trial
+            gtk_trial.enable()
         keyboard(False,info)
         report('Building the dock on each display…')
         panels(info)

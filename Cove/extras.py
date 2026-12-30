@@ -56,5 +56,5 @@ def glance():
         subprocess.run(['curl','-fL','--proto','=https','--retry','2','-o',path,url],check=True)
         if hashlib.sha256(path.read_bytes()).hexdigest()!='40502468fb0187fab6e92b2e32e1f079c18946026d4e7a0f4b574ae87ae045c1':
             raise RuntimeError('KDEGlance checksum mismatch. Installation stopped.')
-        subprocess.run(['pkexec','/usr/bin/dnf','install','-y',path],check=True)
+        subprocess.run(['pkexec','/usr/bin/dnf','install','-y',desktop_excludes,path],check=True)
         run('rpm','-q','kdeglance')
