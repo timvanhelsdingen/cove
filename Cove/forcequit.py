@@ -31,7 +31,8 @@ from PyQt6.QtWidgets import (
 )
 
 
-COMPAT = ''
+COMPAT = str(Path.home()/'.local/share/Steam/steamapps/compatdata/4242424242')
+BATTLE_ICON = Path.home()/'.local/share/icons/hicolor/256x256/apps/battlenet-proton.png'
 SELF = os.getpid()
 PROTECTED = {SELF}
 try:
@@ -57,24 +58,30 @@ def same_process(proc, born):
         return False
 
 
+def is_battle_client(proc):
+    """Match the direct Proton client even after Chromium renames its threads."""
+    try:
+        args = proc.cmdline()
+        if not args:
+            return False
+        path = args[0].replace(chr(92), '/').casefold()
+        return (path.endswith(('/battle.net/battle.net.exe', '/battle.net/battle.net launcher.exe'))
+                and proc.environ().get('STEAM_COMPAT_DATA_PATH', '').rstrip('/') == COMPAT)
+    except psutil.Error:
+        return False
+
+
 def battle_processes():
-    """Find this install's Proton prefix, including its launcher container."""
+    """Only Battle.net client processes, never the Steam container or games."""
     result = []
-    found_battle = False
-    for proc in user_processes():
+    for proc in psutil.process_iter(['name', 'create_time']):
         try:
-            command = " ".join(proc.info.get("cmdline") or [])
-            prefix = proc.environ().get("STEAM_COMPAT_DATA_PATH", "").rstrip("/")
-            is_launcher = proc.name() == "bwrap" and COMPAT in command and "Battle.net Launcher.exe" in command
-            if COMPAT and (prefix == COMPAT or is_launcher):
-                result.append((proc.pid, proc.info["create_time"], proc.name()))
-                if "battle.net" in command.lower():
-                    found_battle = True
-        except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
+            born = proc.info['create_time']
+            if allowed(proc, born) and is_battle_client(proc):
+                result.append((proc.pid, born, proc.name()))
+        except psutil.Error:
             continue
-    # End the Wine processes before the Proton container that holds them.
-    result.sort(key=lambda entry: entry[2] == "bwrap")
-    return result if found_battle else []
+    return result
 
 
 def process_tree(pid, born):
@@ -222,6 +229,10 @@ def group(rows):
             if 'battlenet' in re.sub('[^a-z0-9]','',name.lower()):name='Battle.net'
             ico=entry.get_string('Icon') if entry else ''
             key=(entry.get_id() if entry else str(pid),p.name())
+            if is_battle_client(p):
+                key=('org.cove.battlenet.desktop','Battle.net')
+                name='Battle.net'
+                ico=str(BATTLE_ICON) if BATTLE_ICON.is_file() else 'org.cove.battlenet'
             rec=groups.setdefault(key,dict(name=name,icon=ico or ident or cls.lower(),targets={},details={},windows=[],hung=False))
             rec['targets'][pid]=(pid,born,p.name())
             rec['details'][win]=(' '.join(caption.split()) or name,hung)
@@ -282,7 +293,7 @@ class AppDialog(QDialog):
         menu.addAction('Refresh applications',self.refresh)
         menu.addAction('Choose a process…',controller.open_processes)
         menu.addAction('System Monitor',lambda:subprocess.Popen(['plasma-systemmonitor']))
-        if COMPAT:menu.addAction('Battle.net session…',controller.kill_battle)
+        if BATTLE_ICON.is_file():menu.addAction('Force quit Battle.net…',controller.kill_battle)
         more.setMenu(menu);bar.addWidget(more);bar.addStretch()
         self.normal=QPushButton('Close Windows');self.force=QPushButton('Force Quit…');self.force.setObjectName('force')
         for b in (more,self.normal,self.force):b.setAutoDefault(False)
@@ -519,7 +530,7 @@ class ForceQuitTray:
         self.menu.clear()
         self.menu.addAction("Cove Manager…", self.manager)
         self.menu.addAction("Force Quit Applications…", self.open_apps)
-        if COMPAT:self.menu.addAction("Force quit Battle.net…",self.kill_battle)
+        if BATTLE_ICON.is_file():self.menu.addAction("Force quit Battle.net…",self.kill_battle)
         self.menu.addAction("Advanced processes…", self.open_processes)
         self.menu.addAction("Open System Monitor", lambda: subprocess.Popen(["plasma-systemmonitor"], start_new_session=True))
         self.menu.addSeparator()
@@ -548,10 +559,13 @@ class ForceQuitTray:
         if not snapshot:
             QMessageBox.information(None, "Battle.net ended", "Battle.net is no longer running.")
             return
-        answer = QMessageBox.question(None, "Force quit Battle.net?", f"Kill {len(snapshot)} processes in the Battle.net Proton session?\n\nThis also closes any game running in the same Proton prefix. Unsaved work will be lost.", QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
+        answer = QMessageBox.question(None, "Force quit Battle.net?", f"End {len(snapshot)} Battle.net client processes?\n\nGames and Steam are excluded. Unsaved client changes may be lost.", QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
         if answer != QMessageBox.StandardButton.Yes:
             return
         # Refresh after the confirmation; each PID is checked against its creation time.
+        if set(snapshot) != set(battle_processes()):
+            QMessageBox.information(None, "Battle.net changed", "The client changed. Nothing was force-quit. Try again.")
+            return
         killed, errors = kill_snapshot(snapshot)
         if errors:
             QMessageBox.warning(None, "Some processes remained", f"Killed {killed}. Access denied for PIDs: {', '.join(errors)}")
