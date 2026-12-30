@@ -57,7 +57,7 @@ class Wizard(QWidget):
         self.resize(790,min(740,app.primaryScreen().availableGeometry().height()-48))
         self.setMinimumSize(610,480)
         self.job=None
-        self.options=dict(mode='mac',frames=True,glance=True,gtk=True,badges=True,zoom=True,natural=False,updates=False,apps=['Brave','Steam','Discord','Battle.net','VLC'])
+        self.options=dict(mode='mac',frames=True,glance=True,gtk=True,badges=True,zoom=True,natural=False,proton=False,updates=False,apps=['Brave','Steam','Discord','Battle.net','VLC'])
         self.outer=QVBoxLayout(self); self.outer.setContentsMargins(0,0,0,0);self.outer.setSpacing(0)
         self.banner=QLabel();self.banner.setFixedHeight(146);self.outer.addWidget(self.banner)
         self.scroll=QScrollArea();self.scroll.setWidgetResizable(True);self.outer.addWidget(self.scroll,1)
@@ -102,10 +102,12 @@ class Wizard(QWidget):
             self.title('COVE     /     02    APPS','Choose your library','Missing selections install from Flathub for this account. Games and sign-ins stay yours to manage.')
             grid=QGridLayout();self.body.addLayout(grid)
             for i,name in enumerate(E.packages):
-                cb=QCheckBox('Brave  ·  default browser' if name=='Brave' else 'Battle.net  ·  via Lutris' if name=='Battle.net' else name)
+                cb=QCheckBox('Brave  ·  default browser' if name=='Brave' else 'Battle.net' if name=='Battle.net' else name)
                 cb.setChecked(name in self.options['apps'])
                 cb.toggled.connect(lambda b,n=name:self.options['apps'].append(n) if b else self.options['apps'].remove(n))
                 grid.addWidget(cb,i//2,i%2)
+            self.check('proton','Use Steam Proton Experimental for Battle.net when both are selected')
+            self.label('With Proton, download the official Blizzard installer first. Otherwise Cove uses Lutris.','small')
             self.label('Heroic opens Epic and GOG libraries. Krita is for drawing. Pika Backup stays off until you choose a destination.','small')
             self.body.addSpacing(4);self.label('Files and maintenance','section')
             self.check('glance','Preview files with Space  ·  KDEGlance')
@@ -120,7 +122,9 @@ class Wizard(QWidget):
             self.label('Downloads','section')
             self.label(('Flathub for this user  •  '+', '.join('Brave (default browser)' if a=='Brave' else a for a in o['apps']) if o['apps'] else 'No Flathub downloads.')+('  KDEGlance 2.1.1 uses a checksum-verified third-party RPM from GitHub. Approve the administrator prompt to install it system-wide.' if o['glance'] else ''))
             if {'Battle.net','Steam'} & set(o['apps']):
-                self.label('Fedora may ask to install controller rules and Vulkan tools. Steam manages Proton.'+(' The Lutris Battle.net installer opens after setup. Close the first Blizzard login window, then reopen Battle.net from the dock.' if 'Battle.net' in o['apps'] else ''),'small')
+                if E.games.use_proton(o):
+                    self.label('Cove installs Steam from Flathub. Open Battle.net from the dock to set up Proton Experimental and select Blizzard’s installer. New clients use software rendering.','small')
+                else:self.label('Fedora may ask to install controller rules and Vulkan tools. Steam manages Proton.'+(' The Lutris Battle.net installer opens after setup. Close the first Blizzard login window, then reopen Battle.net from the dock.' if 'Battle.net' in o['apps'] else ''),'small')
             self.label('Your way back','section')
             self.label('Cove Manager can restore the saved desktop. Apps, Flathub, file tags and personal data stay in place. No backup schedule is enabled.')
             self.button('←  Apps',go('apps'));self.nav.addStretch();self.button('Set up Cove',lambda:self.work('install'),'primary')
@@ -141,7 +145,7 @@ class Wizard(QWidget):
             failed=bool(self.job.error)
             title='Setup needs attention' if failed else ('Desktop restored' if self.action=='restore' else 'Your desktop is ready')
             self.title('COVE     /     FINISH',title,self.job.error if failed else 'Sign out and back in when convenient. Open Cove Manager from the application menu to make changes.' if self.action!='restore' else 'Sign out and back in to finish. Your games, files and apps are still here.')
-            if not failed and self.action=='install' and 'Battle.net' in self.options['apps'] and E.battle.exists():
+            if not failed and self.action=='install' and 'Battle.net' in self.options['apps'] and E.battle.exists() and not E.games.use_proton(self.options):
                 self.label('Battle.net opens through Lutris. Finish installation, close the first Blizzard login window and launch Battle.net again to sign in.','small')
                 subprocess.Popen(['/usr/bin/python3','-B',str(E.program/'games.py'),'--setup'],start_new_session=True)
             if not failed and self.action!='restore' and (E.exists('com.valvesoftware.Steam') or E.exists('steam')):

@@ -32,7 +32,11 @@ from PyQt6.QtWidgets import (
 
 
 COMPAT = str(Path.home()/'.local/share/Steam/steamapps/compatdata/4242424242')
-BATTLE_ICON = Path.home()/'.local/share/icons/hicolor/256x256/apps/battlenet-proton.png'
+def has_battle_launcher():
+    icons = Path(os.environ.get('XDG_DATA_HOME') or Path.home()/'.local/share')/'icons/hicolor'
+    return any((icons/name).is_file() for name in ('256x256/apps/battlenet-proton.png',
+                                                   'scalable/apps/battlenet-proton.svg'))
+
 SELF = os.getpid()
 PROTECTED = {SELF}
 try:
@@ -232,7 +236,7 @@ def group(rows):
             if is_battle_client(p):
                 key=('org.cove.battlenet.desktop','Battle.net')
                 name='Battle.net'
-                ico=str(BATTLE_ICON) if BATTLE_ICON.is_file() else 'org.cove.battlenet'
+                ico='battlenet-proton'
             rec=groups.setdefault(key,dict(name=name,icon=ico or ident or cls.lower(),targets={},details={},windows=[],hung=False))
             rec['targets'][pid]=(pid,born,p.name())
             rec['details'][win]=(' '.join(caption.split()) or name,hung)
@@ -293,7 +297,7 @@ class AppDialog(QDialog):
         menu.addAction('Refresh applications',self.refresh)
         menu.addAction('Choose a process…',controller.open_processes)
         menu.addAction('System Monitor',lambda:subprocess.Popen(['plasma-systemmonitor']))
-        if BATTLE_ICON.is_file():menu.addAction('Force quit Battle.net…',controller.kill_battle)
+        if has_battle_launcher():menu.addAction('Force quit Battle.net…',controller.kill_battle)
         more.setMenu(menu);bar.addWidget(more);bar.addStretch()
         self.normal=QPushButton('Close Windows');self.force=QPushButton('Force Quit…');self.force.setObjectName('force')
         for b in (more,self.normal,self.force):b.setAutoDefault(False)
@@ -530,7 +534,7 @@ class ForceQuitTray:
         self.menu.clear()
         self.menu.addAction("Cove Manager…", self.manager)
         self.menu.addAction("Force Quit Applications…", self.open_apps)
-        if BATTLE_ICON.is_file():self.menu.addAction("Force quit Battle.net…",self.kill_battle)
+        if has_battle_launcher():self.menu.addAction("Force quit Battle.net…",self.kill_battle)
         self.menu.addAction("Advanced processes…", self.open_processes)
         self.menu.addAction("Open System Monitor", lambda: subprocess.Popen(["plasma-systemmonitor"], start_new_session=True))
         self.menu.addSeparator()

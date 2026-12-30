@@ -41,7 +41,7 @@ class PlasmaTest(unittest.TestCase):
     def test_failure_messages(self):
         with tempfile.TemporaryDirectory() as tmp, patch.multiple(
                 E, state=Path(tmp), check_plasma_libraries=Mock(), prepare=Mock(), report=Mock(), downloads=Mock(),
-                db=Mock(return_value={}), install_files=Mock(side_effect=RuntimeError('first error')),
+                db=Mock(return_value={}), update_snapshot=Mock(), install_files=Mock(side_effect=RuntimeError('first error')),
                 restore=Mock(side_effect=RuntimeError('second error'))):
             with self.assertRaises(RuntimeError) as err:
                 E.apply({}, repair=True)
@@ -88,7 +88,7 @@ class PlasmaTest(unittest.TestCase):
             with patch.dict(sys.modules, gtk_trial=gtk), patch.multiple(
                     E, state=state, backup=state/'original', root=state/'missing',
                     prepare=Mock(), report=Mock(), downloads=Mock(return_value=[]),
-                    db=Mock(return_value={}), check_plasma_libraries=Mock(),
+                    db=Mock(return_value={}), update_snapshot=Mock(), check_plasma_libraries=Mock(),
                     install_files=Mock(side_effect=lambda info: self.assertFalse(paused.exists())),
                     autostart=state/'autostart', keyboard=Mock(), panels=Mock(), restore=Mock()):
                 E.apply({'gtk': True, 'natural': False}, repair=True)

@@ -35,7 +35,7 @@ dock.addWidget("org.kde.plasma.trash");
 if (dock.lengthMode !== "fit" || dock.widgetIds.length !== 3 || bar.widgetIds.length !== 5) throw Error("Unsupported panel configuration");
 });
 old.forEach(function(p){p.remove()});
-desktops().forEach(function(d){
+if (WALLPAPER) desktops().forEach(function(d){
 d.wallpaperPlugin="org.kde.image";
 d.currentConfigGroup=["Wallpaper","org.kde.image","General"];
 d.writeConfig("Image",WALLPAPER);

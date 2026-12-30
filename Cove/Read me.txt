@@ -56,7 +56,10 @@ The launcher may request Fedora Python and Aurorae packages. Internet and
 administrator access may be required. Read any skipped-item messages.
 Restore keeps installed software, Flathub, file tags and personal data.
 Steam or Battle.net selection also checks Vulkan and requests Fedora steam-devices
-and vulkan-tools if missing. The community Lutris installer opens after setup.
+and vulkan-tools if missing. With the default Lutris option, the installer opens after setup.
+For Steam Proton, select Steam and Battle.net and check the Proton option.
+Open Battle.net from the dock, install Proton Experimental if prompted,
+then reopen Battle.net and pick the Windows installer from Blizzard.
 Close the first Blizzard sign-in screen and relaunch via the dock. Steam manages
 Proton downloads by title. GPU drivers and game compatibility depend on hardware.
 Cove keeps its saved settings in ~/.local/state/cove-desktop. This is not

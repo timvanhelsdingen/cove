@@ -8,6 +8,7 @@ shellbase=Path('/usr/share/plasma/shells/org.kde.plasma.desktop')
 override=data/'plasma/shells/org.kde.plasma.desktop'
 graphite=data/'icons/CoveGraphite'
 mark=data/'icons/hicolor/scalable/apps/cove-arch.svg'
+battle_mark=mark.with_name('battlenet-proton.svg')
 whiteicons=data/'icons/CoveWhiteSur'
 roundicons=data/'icons/CoveRound'
 theme=data/'plasma/desktoptheme/CoveGlass'
@@ -83,6 +84,35 @@ def devices():
                 items[path]=[prop('vendor'),prop('product'),prop('name'),prop('naturalScroll')]
         except Exception:continue
     return items
+def update_snapshot(info):
+    # Repair can encounter new input identities on the same event number.
+    # Record their original state before applying changes, including on retries.
+    o=info['options']
+    if o['natural']:
+        saved=info['devices']
+        for path,device in devices().items():
+            if any(d[:3]==device[:3] for d in saved.values()):continue
+            key=path
+            while key in saved:key+='-new'
+            saved[key]=device
+    for target in (graphite,mark):
+        if str(target) not in info['made'] and not target.exists() and not target.is_symlink():
+            info['made'].append(str(target))
+    if o['frames'] and not (backup/'standard-window-buttons').exists():
+        prefs=info['prefs']
+        rules=list(frame_rules('Battle.net' in o['apps'] or direct_battle_launcher()))
+        rules.append(('kwinrulesrc','General','Order',','.join(FRAME_GROUPS)))
+        for f,g,k,v in rules:
+            for i,row in enumerate(prefs):
+                if tuple(row[:3])==(f,g,k):
+                    prefs[i]=[f,g,k,row[3],v]
+                    break
+            else:
+                prefs.append([f,g,k,read(f,g,k),v])
+    with tempfile.NamedTemporaryFile('w',dir=backup,delete=False) as out:
+        json.dump(info,out)
+    Path(out.name).replace(backup/'settings.json')
+
 def scrolling(info,undo=False):
     for path,device in devices().items():
         for old in info['devices'].values():
@@ -109,8 +139,9 @@ def downloads(o):
         try: e.glance()
         except Exception as x:warnings.append('Space previews could not be installed. '+str(x))
     for app in o['apps']:
+        if app=='Battle.net' and games.use_proton(o):continue
         appid=packages[app]
-        if exists(appid) or (app=='Battle.net' and (direct_battle_launcher() or shutil.which('lutris'))) or (app=='Brave' and brave(o)) or (app=='Steam' and exists('steam')) or (app=='Discord' and exists('discord')) or (app=='Spotify' and exists('spotify')):continue
+        if exists(appid) or (app=='Battle.net' and (direct_battle_launcher() or shutil.which('lutris'))) or (app=='Brave' and brave(o)) or (app=='Steam' and not games.use_proton(o) and exists('steam')) or (app=='Discord' and exists('discord')) or (app=='Spotify' and exists('spotify')):continue
         report('Installing '+app+' from Flathub…')
         try:
             subprocess.run(['flatpak','remote-add','--user','--if-not-exists','flathub','https://flathub.org/repo/flathub.flatpakrepo'],check=True,timeout=140)
@@ -160,6 +191,7 @@ def prepare(o):
 def snapshot(o):
     check(not backup.exists(),'Cove is already installed. Use Repair or Restore.')
     made=[root,theme,lighttheme,lights,roundicons,whiteicons,graphite,mark,e.xml,e.service,manage,picker,quitEntry,quitStart,allApps]
+    if games.use_proton(o):made.append(battle_mark)
     if o['mode']!='keep':made.append(switch)
     if 'Battle.net' in o['apps']:made.append(battle)
     if o['zoom']:made.append(override)
@@ -245,7 +277,12 @@ def install_files(info):
         if dest==switch and o['mode']=='keep':continue
         script='controls.py' if dest==manage else 'setup.py'
         dest.write_text(f'[Desktop Entry]\nType=Application\nName={title}\nKeywords=Cove Settings;Dock;Layout;\nIcon={ico}\nExec=/usr/bin/python3 -B "{program}/{script}" {arg}\nCategories=Settings;\n')
-    if 'Battle.net' in o['apps'] and not direct_battle_launcher() and (exists('net.lutris.Lutris') or shutil.which('lutris')):
+    if games.use_proton(o) and not direct_battle_launcher() and exists('com.valvesoftware.Steam'):
+        if str(battle_mark) in info['made']:
+            battle_mark.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(whiteicons/'apps/scalable/battlenet.svg',battle_mark)
+        battle.write_text(f'[Desktop Entry]\nType=Application\nName=Battle.net\nComment=Battle.net with Proton Experimental\nIcon=battlenet-proton\nExec=/usr/bin/python3 -B "{program}/games.py" --proton\nCategories=Game;\n')
+    elif 'Battle.net' in o['apps'] and not games.use_proton(o) and not direct_battle_launcher() and (exists('net.lutris.Lutris') or shutil.which('lutris')):
         battle.write_text(f'[Desktop Entry]\nType=Application\nName=Battle.net\nComment=Install or play through Lutris\nIcon=net.lutris.Lutris\nExec=/usr/bin/python3 -B "{program}/games.py"\nCategories=Game;\n')
     browser=brave(o)
     for f,g,k,old,v in info['prefs']:
@@ -277,14 +314,14 @@ def install_files(info):
         run('/usr/bin/python3','-B',str(program/'places.py'))
         run('kbuildsycoca6','--noincremental')
     refresh()
-def panels(info):
+def panels(info,keep_wallpaper=False):
     pins=[]
     browser=brave(info['options']) or 'org.mozilla.firefox firefox'
     for group0 in ['org.kde.dolphin',browser,'com.valvesoftware.Steam steam','com.discordapp.Discord discord','org.cove.battlenet','com.heroicgameslauncher.hgl','org.kde.krita krita','org.blender.Blender blender','org.kde.gwenview','org.kde.discover','systemsettings']:
         for app in group0.split():
             if exists(app):pins.append('applications:'+app+'.desktop');break
     if info['options']['mode']!='keep': pins.insert(4,'applications:org.cove.keyboard.desktop')
-    script='var WALLPAPER='+json.dumps((root/'Cove.png').as_uri())+';var PINS='+json.dumps(pins)+';\n'+(base/'layout.js').read_text()
+    script='var WALLPAPER='+json.dumps(None if keep_wallpaper else (root/'Cove.png').as_uri())+';var PINS='+json.dumps(pins)+';\n'+(base/'layout.js').read_text()
     check('Cove-applied' in shell(script),'KDE did not accept the layout.')
     # Plasma has already created the panels. Load the shell override at next login.
     for _ in range(12):
@@ -348,6 +385,7 @@ def apply(o,repair=False):
     check_plasma_libraries()
     report('Saving your desktop…')
     info=db() if repair else snapshot(o)
+    if repair:update_snapshot(info)
     try:
         report('Setting up Files and window controls…')
         # v0.1.0 could finish restoring GTK and move Cove files away before
@@ -361,7 +399,7 @@ def apply(o,repair=False):
             gtk_trial.enable()
         keyboard(False,info)
         report('Building the dock on each display…')
-        panels(info)
+        panels(info,keep_wallpaper=repair and not recovering)
     except Exception as original:
         report('Setup interrupted. Restoring your desktop…')
         try:
