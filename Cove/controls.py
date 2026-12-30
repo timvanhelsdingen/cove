@@ -61,10 +61,19 @@ def colored():
         '__aurorae__svg__CoveLights','__aurorae__svg__WhiteSurTrial')
 
 def set_frames(enabled):
+    changed=set_frame_rule(enabled,False)
+    if (base/'common.py').is_file():
+        changed=set_frame_rule(enabled,True) or changed
+    return changed
+
+def set_frame_rule(enabled,battle):
     import gtk_trial as gtk, re
     name='cove-app-frames' if (base/'common.py').is_file() else 'cove-app-frames-20261228'
     path=Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')/'kwinrulesrc'
     saved=gtk.original/'cove-frame-rule.ini'
+    if battle:
+        name='cove-battle-frames'
+        saved=gtk.original/'cove-battle-rule.ini'
     text=path.read_text() if path.is_file() else ''
     order=re.search(r'(?m)^Order=(.*)$',text)
     block=re.search(r'(?ms)^\['+re.escape(name)+r'\]\n.*?(?=^\[|\Z)',text)
@@ -81,7 +90,7 @@ def set_frames(enabled):
         text=text.rstrip()+'\n\n'+rule
         others.insert(0,name)
     else:
-        if not block or not re.search(r'(?m)^Description=Cove (trial - native app|desktop) title bars$',block[0]):return
+        if not block or not re.search(r'(?m)^Description=Cove (trial - native app|desktop|Battle[.]net) title bars$',block[0]):return
         saved.write_text(block[0])
         text=text[:block.start()]+text[block.end():]
     text=text.replace(order[0],'Order='+','.join(others),1)
@@ -95,7 +104,17 @@ def release_frames():
     # KWin retains a forced server policy on existing windows after rule
     # removal. setNoBorder(false) requests the client's preferred decoration.
     import tempfile
-    script='const apps = /^(brave-browser|com[.]discordapp[.]Discord|Chatgpt|com[.]anthropic[.]Claude|antigravity|discord|codex|code|code-oss|google-chrome|chromium|firefox|org[.]mozilla[.]firefox|signal|slack|spotify|telegram-desktop|org[.]telegram[.]desktop)$/i;\nfor (const w of workspace.windowList()) {\n    if (w.normalWindow && !w.specialWindow && !w.noBorder && apps.test(w.resourceClass))\n        w.noBorder = false;\n}\n'
+    from common import APP_CLASS,BATTLE_CLASS,BATTLE_TITLE
+    script = """
+const apps = new RegExp(%s, "i");
+const battle = new RegExp(%s, "i");
+const title = new RegExp(%s, "i");
+for (const w of workspace.windowList()) {
+    if (w.normalWindow && !w.specialWindow && !w.fullScreen && !w.noBorder &&
+        (apps.test(w.resourceClass) || (battle.test(w.resourceClass) && title.test(w.caption))))
+        w.noBorder = false;
+}
+""" % tuple(json.dumps(pattern) for pattern in (APP_CLASS,BATTLE_CLASS,BATTLE_TITLE))
     def call(path,iface,method,*args):
         return subprocess.check_output(['busctl','--user','call','org.kde.KWin',path,
             'org.kde.kwin.'+iface,method,*args],text=True,timeout=4)

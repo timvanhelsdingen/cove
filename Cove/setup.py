@@ -95,7 +95,7 @@ class Wizard(QWidget):
             self.label('The first two options add a Gaming Keyboard switch to the dock. Use it before launching a game to restore normal Ctrl and Alt behavior.','small')
             self.check('natural','Reverse scrolling on connected mice and touchpads')
             self.check('zoom','Magnify dock icons on hover')
-            self.check('frames','Add KDE title bars to Discord, browsers and selected desktop apps')
+            self.check('frames','Add KDE title bars to regular desktop apps and Battle.net')
             self.check('gtk','Match the buttons in compatible GTK apps')
             self.button('Later',self.close);self.nav.addStretch();self.button('Choose apps  →',go('apps'),'primary')
         elif which=='apps':

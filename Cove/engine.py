@@ -22,7 +22,6 @@ quitEntry=apps/'force-quit-tray.desktop'
 quitStart=config/'autostart/force-quit-tray.desktop'
 manage=apps/'org.cove.settings.desktop'
 autostart=config/'autostart/org.cove.welcome.desktop'
-group='cove-app-frames'
 packages={'Brave':'com.brave.Browser','Steam':'com.valvesoftware.Steam','Discord':'com.discordapp.Discord','Battle.net':'net.lutris.Lutris','Heroic':'com.heroicgameslauncher.hgl','Krita':'org.kde.krita','Blender':'org.blender.Blender','VLC':'org.videolan.VLC','Spotify':'com.spotify.Client','LibreOffice':'org.libreoffice.LibreOffice','Pika Backup':'org.gnome.World.PikaBackup'}
 report=print
 missing='__missing__'
@@ -49,10 +48,9 @@ def settings(o):
     if o['updates']: a.append(('PlasmaDiscoverUpdates','Global','UseUnattendedUpdates','true'))
     if o['frames']:
         order=read('kwinrulesrc','General','Order')
-        a += [('kwinrulesrc',group,key,val) for key,val in [
-            ('Description','Cove desktop title bars'),('types','1'),('wmclass','(?i)^(brave-browser|com[.]discordapp[.]Discord|Chatgpt|com[.]anthropic[.]Claude|antigravity|discord|codex|code|code-oss|google-chrome|chromium|firefox|org[.]mozilla[.]firefox|signal|slack|spotify|telegram-desktop|org[.]telegram[.]desktop)$'),
-            ('wmclassmatch','3'),('decorationpolicy','server'),('decorationpolicyrule','2')]]
-        a.append(('kwinrulesrc','General','Order',group+(','+order if order not in ('',missing) else '')))
+        a.extend(frame_rules())
+        others=[x for x in order.split(',') if x and x!=missing and x not in FRAME_GROUPS]
+        a.append(('kwinrulesrc','General','Order',','.join([*FRAME_GROUPS,*others])))
     return a
 def keyboard(game,info):
     opt=info['options']['mode']
@@ -247,6 +245,10 @@ def install_files(info):
         if v is None:
             if not browser:continue
             v=browser+'.desktop'
+        if f=='kwinrulesrc' and k=='Order':
+            current=read(f,g,k)
+            others=[x for x in current.split(',') if x and x!=missing and x not in FRAME_GROUPS]
+            v=','.join([x for x in v.split(',') if x in FRAME_GROUPS]+others)
         put(f,g,k,v)
     if o['natural']:scrolling(info)
     if o['gtk'] and not (backup/'gtk-original').exists():
@@ -307,7 +309,7 @@ def restore():
     for f,g,k,old,v in reversed(info['prefs']):
         if f=='kwinrulesrc' and k=='Order':
             now=read(f,g,k)
-            if now!=v and now!=missing:old=','.join(x for x in now.split(',') if x!=group)
+            if now!=v and now!=missing:old=','.join(x for x in now.split(',') if x not in FRAME_GROUPS)
         put(f,g,k,old)
     refresh()
     if info['view'] is None:
